@@ -19,40 +19,39 @@ extension LLVM {
         }
 
         public init(_ rawValue: String) throws(Error) {
-            let utf8 = rawValue.utf8
             let dash = UInt8(ascii: "-")
+            var rest = Substring(rawValue).utf8
             guard
-                let first = utf8.firstIndex(of: dash),
-                let second = utf8[utf8.index(after: first)...].firstIndex(of: dash)
+                let architecture = Self.component(before: dash, from: &rest),
+                let vendor = Self.component(before: dash, from: &rest)
             else {
                 throw .components(rawValue)
             }
-            let afterSecond = utf8.index(after: second)
-            let third = utf8[afterSecond...].firstIndex(of: dash)
-            if let third, utf8[utf8.index(after: third)...].contains(dash) {
+            let operatingSystem = Self.component(before: dash, from: &rest)
+            if operatingSystem != nil, rest.contains(dash) {
                 throw .components(rawValue)
             }
             do throws(Architecture.Error) {
-                self.architecture = try Architecture(String(rawValue[..<first]))
+                self.architecture = try Architecture(String(architecture))
             } catch {
                 throw .architecture(error)
             }
             do throws(Vendor.Error) {
-                self.vendor = try Vendor(String(rawValue[utf8.index(after: first)..<second]))
+                self.vendor = try Vendor(String(vendor))
             } catch {
                 throw .vendor(error)
             }
             do throws(OperatingSystem.Error) {
-                self.operatingSystem = try OperatingSystem(String(rawValue[afterSecond..<(third ?? utf8.endIndex)]))
+                self.operatingSystem = try OperatingSystem(String(operatingSystem ?? Substring(rest)))
             } catch {
                 throw .operatingSystem(error)
             }
-            guard let third else {
+            guard operatingSystem != nil else {
                 self.environment = nil
                 return
             }
             do throws(Environment.Error) {
-                self.environment = try Environment(String(rawValue[utf8.index(after: third)...]))
+                self.environment = try Environment(String(Substring(rest)))
             } catch {
                 throw .environment(error)
             }
@@ -73,7 +72,7 @@ extension LLVM.Triple: CustomStringConvertible {
         let os = operatingSystem
         var capacity = architecture.description.utf8.count + vendor.description.utf8.count + os.name.utf8.count + 2
         if let version = os.version { capacity += version.description.utf8.count }
-        if let environment { capacity += environment.description.utf8.count + 1 }
+        if let environment { capacity &+= environment.description.utf8.count + 1 }
         var result = ""
         result.reserveCapacity(capacity)
         result += architecture.description

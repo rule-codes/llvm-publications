@@ -12,13 +12,13 @@ extension LLVM.Triple {
             guard
                 let start = utf8.firstIndex(where: { (48...57).contains($0) }),
                 start != utf8.startIndex,
-                let version = Version(rawValue: String(rawValue[start...]))
+                let version = Version(rawValue: String(Substring(utf8[start...])))
             else {
                 self.name = rawValue
                 self.version = nil
                 return
             }
-            self.name = String(rawValue[..<start])
+            self.name = String(Substring(utf8[..<start]))
             self.version = version
         }
 

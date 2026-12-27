@@ -6,4 +6,11 @@ extension LLVM.Triple {
                     || byte == 95 || byte == 46
             }
     }
+
+    static func component(before separator: UInt8, from rest: inout Substring.UTF8View) -> Substring? {
+        guard let end = rest.firstIndex(of: separator) else { return nil }
+        let component = rest[..<end]
+        rest = rest[rest.index(after: end)...]
+        return Substring(component)
+    }
 }
